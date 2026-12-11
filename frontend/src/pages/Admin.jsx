@@ -21,8 +21,8 @@ export default function Admin() {
   useEffect(() => { load(); }, []);
 
   const remove = async (l) => {
-    if (!window.confirm(`Remove “${l.title}” for breaking the rules?`)) return;
-    try { await api(`/listings/${l._id}`, { method: 'DELETE' }); notify('Listing removed.'); load(); }
+    if (!window.confirm('Remove “' + l.title + '” for breaking the rules?')) return;
+    try { await api('/listings/' + l._id, { method: 'DELETE' }); notify('Listing removed.'); load(); }
     catch (err) { setError(err.message); }
   };
 
@@ -42,12 +42,13 @@ export default function Admin() {
       <h2>All listings ({listings.length})</h2>
       {listings.length === 0 ? <Empty>No listings yet.</Empty> : (
         <div className="table-wrap"><table>
-          <thead><tr><th>Item</th><th>Seller</th><th>Price</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Item</th><th>Seller</th><th>Price</th><th>Quantity</th><th>Status</th><th></th></tr></thead>
           <tbody>{listings.map((l) => (
             <tr key={l._id}>
-              <td><Link to={`/listings/${l._id}`}>{l.title}</Link></td>
+              <td><Link to={'/listings/' + l._id}>{l.title}</Link></td>
               <td>{l.seller?.name || '–'}</td>
               <td>{money(l.price)}</td>
+              <td>{l.quantity ?? 1}</td>
               <td><StatusBadge status={l.status} /></td>
               <td><button className="btn danger small" onClick={() => remove(l)}>Remove</button></td>
             </tr>

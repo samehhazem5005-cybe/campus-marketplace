@@ -19,7 +19,7 @@ exports.getListings = asyncHandler(async (req, res) => {
     if (maxPrice) filter.price.$lte = Number(maxPrice);
   }
 
-  let sortOption = { createdAt: -1 }; // newest (default)
+  let sortOption = { createdAt: -1 };
   if (sort === 'price_asc') sortOption = { price: 1 };
   if (sort === 'price_desc') sortOption = { price: -1 };
 
@@ -46,15 +46,15 @@ exports.getListing = asyncHandler(async (req, res) => {
 
 // POST /api/listings
 exports.createListing = asyncHandler(async (req, res) => {
-  const { title, description, price, category, condition, imageUrl } = req.body;
+  const { title, description, price, quantity, category, condition, imageUrl } = req.body;
   const listing = await Listing.create({
-    title, description, price, category, condition, imageUrl,
-    seller: req.user._id,
+    title, description, price, quantity, category, condition, imageUrl,
+    seller: req.user._id,   // seller always comes from the token
   });
   res.status(201).json(listing);
 });
 
-// PUT /api/listings/:id
+// PUT /api/listings/:id   (full form or partial, e.g. { status: 'sold' })
 exports.updateListing = asyncHandler(async (req, res) => {
   const listing = await Listing.findById(req.params.id);
   if (!listing) return res.status(404).json({ message: 'Listing not found' });
@@ -64,10 +64,16 @@ exports.updateListing = asyncHandler(async (req, res) => {
     return res.status(403).json({ message: 'You can only edit your own listings' });
   }
 
-  const allowed = ['title', 'description', 'price', 'category', 'condition', 'imageUrl', 'status'];
+  const allowed = ['title', 'description', 'price', 'quantity', 'category', 'condition', 'imageUrl', 'status'];
   allowed.forEach((field) => {
     if (req.body[field] !== undefined) listing[field] = req.body[field];
   });
+
+  // Keep status in sync when the seller changes the quantity (and did not set a status)
+  if (req.body.quantity !== undefined && req.body.status === undefined) {
+    if (listing.quantity === 0 && listing.status === 'available') listing.status = 'reserved';
+    else if (listing.quantity > 0 && listing.status === 'reserved') listing.status = 'available';
+  }
 
   await listing.save();
   res.json(listing);

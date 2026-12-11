@@ -11,11 +11,14 @@ exports.createReservation = asyncHandler(async (req, res) => {
   const listing = await Listing.findById(listingId);
   if (!listing) return res.status(404).json({ message: 'Listing not found' });
 
-  if (listing.status !== 'available') {
-    return res.status(400).json({ message: 'This listing is not available' });
-  }
   if (listing.seller.equals(req.user._id)) {
     return res.status(400).json({ message: 'You cannot reserve your own listing' });
+  }
+  if (listing.status === 'sold') {
+    return res.status(400).json({ message: 'This listing has been sold' });
+  }
+  if (listing.quantity < 1 || listing.status !== 'available') {
+    return res.status(400).json({ message: 'Out of stock' });
   }
 
   const existing = await Reservation.findOne({
@@ -32,22 +35,22 @@ exports.createReservation = asyncHandler(async (req, res) => {
   res.status(201).json(reservation);
 });
 
-// GET /api/reservations/mine   (buyer's reservations)
+// GET /api/reservations/mine
 exports.getMyReservations = asyncHandler(async (req, res) => {
   const reservations = await Reservation.find({ buyer: req.user._id })
-    .populate('listing', 'title price status')   // { _id, title, price, status }
+    .populate('listing', 'title price status')
     .sort({ createdAt: -1 });
   res.json(reservations);
 });
 
-// GET /api/reservations/incoming   (requests on my listings)
+// GET /api/reservations/incoming
 exports.getIncomingReservations = asyncHandler(async (req, res) => {
   const myListings = await Listing.find({ seller: req.user._id }).select('_id');
   const ids = myListings.map((l) => l._id);
 
   const reservations = await Reservation.find({ listing: { $in: ids } })
-    .populate('listing', 'title')   // { _id, title }
-    .populate('buyer', 'name')      // { _id, name }
+    .populate('listing', 'title')
+    .populate('buyer', 'name')
     .sort({ createdAt: -1 });
   res.json(reservations);
 });
@@ -76,12 +79,22 @@ exports.updateReservationStatus = asyncHandler(async (req, res) => {
     if (!reservation.listing.seller.equals(req.user._id)) {
       return res.status(403).json({ message: 'Only the seller can do this' });
     }
+
     if (status === 'accepted') {
-      if (reservation.listing.status !== 'available') {
-        return res.status(400).json({ message: 'Listing is no longer available' });
+      // Atomically take one unit, only if the listing is still in stock
+      const updated = await Listing.findOneAndUpdate(
+        { _id: reservation.listing._id, status: 'available', quantity: { $gt: 0 } },
+        { $inc: { quantity: -1 } },
+        { new: true }
+      );
+      if (!updated) {
+        return res.status(400).json({ message: 'Out of stock' });
       }
-      reservation.listing.status = 'reserved';
-      await reservation.listing.save();
+      // last unit taken -> mark the listing as reserved
+      if (updated.quantity === 0) {
+        updated.status = 'reserved';
+        await updated.save();
+      }
     }
   }
 

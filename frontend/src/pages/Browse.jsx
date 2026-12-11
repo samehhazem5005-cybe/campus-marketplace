@@ -1,12 +1,52 @@
 import { useEffect, useState } from 'react';
-import { api, toArray } from '../api.js';
+import { Link } from 'react-router-dom';
+import { api, idOf, toArray } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
 import ListingCard from '../components/ListingCard.jsx';
 import { Empty, ErrorMsg, Loading } from '../components/Feedback.jsx';
 
 export const CATEGORIES = ['books', 'electronics', 'lab-equipment', 'notes', 'other'];
 export const CONDITIONS = ['new', 'like-new', 'good', 'fair'];
 
+function RoleBanner() {
+  const { user, isAdmin } = useAuth();
+  const [counts, setCounts] = useState(null);
+
+  useEffect(() => {
+    if (!user) { setCounts(null); return; }
+    Promise.all([
+      api('/listings/mine').then((d) => toArray(d).length).catch(() => 0),
+      api('/reservations/mine').then((d) => toArray(d).length).catch(() => 0),
+    ]).then(([selling, buying]) => setCounts({ selling, buying }));
+  }, [user]);
+
+  if (!user) {
+    return (
+      <div className="role-banner">
+        <span>Browsing as a guest. <Link to="/login">Log in</Link> to sell or reserve items.</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="role-banner">
+      <strong>{user.name}</strong>
+      <span className="badge role">{isAdmin ? 'Admin' : 'Student'}</span>
+      {counts && counts.selling > 0 && (
+        <Link className="chip" to="/my-listings">Seller · {counts.selling} {counts.selling === 1 ? 'listing' : 'listings'}</Link>
+      )}
+      {counts && counts.buying > 0 && (
+        <Link className="chip buyer" to="/my-reservations">Buyer · {counts.buying} {counts.buying === 1 ? 'reservation' : 'reservations'}</Link>
+      )}
+      {counts && counts.selling === 0 && counts.buying === 0 && (
+        <span className="muted">You are not selling or reserving anything yet. <Link to="/listings/new">Sell an item</Link> or reserve one below.</span>
+      )}
+    </div>
+  );
+}
+
 export default function Browse() {
+  const { user } = useAuth();
   const [filters, setFilters] = useState({ search: '', category: '', condition: '', minPrice: '', maxPrice: '', sort: 'newest' });
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,6 +68,7 @@ export default function Browse() {
   return (
     <>
       <h1>What’s for sale on campus</h1>
+      <RoleBanner />
       <div className="filters panel">
         <input placeholder="Search textbooks, calculators, laptops…" value={filters.search} onChange={set('search')} aria-label="Search" />
         <select value={filters.category} onChange={set('category')} aria-label="Category">
@@ -49,7 +90,9 @@ export default function Browse() {
       <ErrorMsg message={error} />
       {loading ? <Loading /> : error ? null : listings.length === 0
         ? <Empty>No listings match those filters. Try clearing some, or post the item yourself.</Empty>
-        : <div className="grid">{listings.map((l) => <ListingCard key={l._id} listing={l} />)}</div>}
+        : <div className="grid">{listings.map((l) => (
+            <ListingCard key={l._id} listing={l} mine={!!user && idOf(l.seller) === (user._id || user.id)} />
+          ))}</div>}
     </>
   );
 }

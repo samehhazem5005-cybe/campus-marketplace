@@ -20,6 +20,24 @@ export async function api(path, { method = 'GET', body } = {}) {
   return data;
 }
 
+export async function uploadImage(file) {
+  const token = localStorage.getItem('token');
+  const body = new FormData();
+  body.append('image', file);
+  const res = await fetch(BASE + '/upload', {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body,
+  });
+  let data = null;
+  try { data = await res.json(); } catch {}
+  if (!res.ok) {
+    if (res.status === 401 && token) window.dispatchEvent(new Event('auth-expired'));
+    throw Object.assign(new Error(data?.message || `Upload failed (${res.status})`), { status: res.status });
+  }
+  return data;
+}
+
 export const toArray = (d) =>
   Array.isArray(d) ? d : d?.listings || d?.reservations || d?.users || d?.data || [];
 export const idOf = (x) => (x && typeof x === 'object' ? x._id || x.id : x);
