@@ -38,7 +38,7 @@ exports.createReservation = asyncHandler(async (req, res) => {
 // GET /api/reservations/mine
 exports.getMyReservations = asyncHandler(async (req, res) => {
   const reservations = await Reservation.find({ buyer: req.user._id })
-    .populate('listing', 'title price status')
+    .populate('listing', 'title price status images imageUrl')
     .sort({ createdAt: -1 });
   res.json(reservations);
 });
@@ -49,7 +49,7 @@ exports.getIncomingReservations = asyncHandler(async (req, res) => {
   const ids = myListings.map((l) => l._id);
 
   const reservations = await Reservation.find({ listing: { $in: ids } })
-    .populate('listing', 'title')
+    .populate('listing', 'title images imageUrl')
     .populate('buyer', 'name')
     .sort({ createdAt: -1 });
   res.json(reservations);

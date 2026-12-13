@@ -17,10 +17,11 @@ Every request sends `Authorization: Bearer <jwt>` when logged in. Errors must re
 |---|---|---|---|
 | POST | /api/auth/register | name, email, password | 201 (any JSON) |
 | POST | /api/auth/login | email, password | `{ token, user: { _id, name, email, role } }` |
-| GET | /api/listings | `search, category, condition, minPrice, maxPrice, sort` (`newest`, `price_asc`, `price_desc`) | array of listings, `seller` populated with `name` |
+| GET | /api/listings | `search, category, condition, status, minPrice, maxPrice, sort` (`newest`, `price_asc`, `price_desc`) | array of listings, `seller` populated with `name` |
 | GET | /api/listings/mine | – | array (current user's listings) |
-| GET | /api/listings/:id | – | listing, `seller` populated with `{_id, name}` |
-| POST | /api/listings | title, description, price, category, condition, imageUrl | created listing |
+| GET | /api/listings/:id | – | listing, `seller` populated with `{_id, name}`; `phone` only when logged in |
+| POST | /api/listings | title, description, price, quantity, category, condition, phone, images (1 to 5) | created listing |
+| POST | /api/upload | multipart, field `images` (up to 5 files) | `{ imageUrls: [...] }` |
 | PUT | /api/listings/:id | any listing fields (incl. `status`) | updated listing (seller or admin only) |
 | DELETE | /api/listings/:id | – | seller or admin only |
 | POST | /api/reservations | listing, message | created reservation |
@@ -32,6 +33,6 @@ Every request sends `Authorization: Bearer <jwt>` when logged in. Errors must re
 Define `/listings/mine` and `/reservations/mine|incoming` **before** `/:id` routes in Express.
 
 ## Structure
-`src/api.js` fetch helper · `src/AuthContext.jsx` login/logout state · `src/components/` Navbar, ListingCard,
+`src/api.js` fetch helper · `src/AuthContext.jsx` login/logout state · `src/components/` Navbar, ListingCard, ImageGallery,
 ProtectedRoute, Feedback (loading, error, toasts) · `src/pages/` Browse, ListingDetails, ListingForm, Login, Register,
 MyListings, MyReservations, Admin.

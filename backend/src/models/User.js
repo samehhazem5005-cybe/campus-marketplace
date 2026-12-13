@@ -15,6 +15,11 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Password is required'],
     minlength: [8, 'Password must be at least 8 characters'],
+    validate: {
+      // only checked while a plain-text password is being set (not on the stored hash)
+      validator: function (v) { return !this.isModified('password') || (/[A-Za-z]/.test(v) && /\d/.test(v)); },
+      message: 'Password must contain at least one letter and one number',
+    },
   },
   role: { type: String, enum: ['student', 'admin'], default: 'student' },
   createdAt: { type: Date, default: Date.now },

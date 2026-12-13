@@ -16,6 +16,7 @@ export default function Register() {
     e.preventDefault();
     setError('');
     if (form.password.length < 8) return setError('Password must be at least 8 characters.');
+    if (!/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) return setError('Password must contain at least one letter and one number.');
     if (form.password !== form.confirm) return setError('Passwords don’t match.');
     setBusy(true);
     try {
@@ -31,7 +32,7 @@ export default function Register() {
       <h1>Create your account</h1>
       <label>Full name<input required value={form.name} onChange={set('name')} /></label>
       <label>Email<input type="email" required value={form.email} onChange={set('email')} /></label>
-      <label>Password (8+ characters)
+      <label>Password (8+ characters, letters and numbers)
         <input type="password" required minLength={8} value={form.password} onChange={set('password')} />
       </label>
       <label>Confirm password

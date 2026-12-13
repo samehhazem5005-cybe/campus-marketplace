@@ -24,3 +24,16 @@ exports.adminOnly = (req, res, next) => {
   }
   next();
 };
+
+// Like protect, but never rejects: sets req.user when a valid token is sent, otherwise carries on as a guest
+exports.optionalAuth = async (req, res, next) => {
+  const header = req.headers.authorization;
+  if (header && header.startsWith('Bearer ')) {
+    try {
+      const decoded = jwt.verify(header.split(' ')[1], process.env.JWT_SECRET);
+      const user = await User.findById(decoded.id).select('-password');
+      if (user) req.user = user;
+    } catch (err) { /* invalid token: treat as guest */ }
+  }
+  next();
+};

@@ -47,7 +47,7 @@ function RoleBanner() {
 
 export default function Browse() {
   const { user } = useAuth();
-  const [filters, setFilters] = useState({ search: '', category: '', condition: '', minPrice: '', maxPrice: '', sort: 'newest' });
+  const [filters, setFilters] = useState({ search: '', category: '', condition: '', minPrice: '', maxPrice: '', sort: 'newest', status: 'available' });
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -86,8 +86,13 @@ export default function Browse() {
           <option value="price_asc">Price: low to high</option>
           <option value="price_desc">Price: high to low</option>
         </select>
+        <label className="check">
+          <input type="checkbox" checked={filters.status === 'available'} onChange={(e) => setFilters({ ...filters, status: e.target.checked ? 'available' : '' })} />
+          Show available items only
+        </label>
       </div>
       <ErrorMsg message={error} />
+      {!loading && !error && <p className="muted result-count">{listings.length} {listings.length === 1 ? 'item' : 'items'} found</p>}
       {loading ? <Loading /> : error ? null : listings.length === 0
         ? <Empty>No listings match those filters. Try clearing some, or post the item yourself.</Empty>
         : <div className="grid">{listings.map((l) => (

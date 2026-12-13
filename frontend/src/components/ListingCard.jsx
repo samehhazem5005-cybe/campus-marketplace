@@ -1,16 +1,19 @@
 import { Link } from 'react-router-dom';
-import { money } from '../api.js';
+import { imagesOf, money } from '../api.js';
 
 export const StatusBadge = ({ status }) => <span className={'badge ' + status}>{status}</span>;
 
 export default function ListingCard({ listing, mine = false }) {
   const qty = listing.quantity ?? 1;
+  const images = imagesOf(listing);
+  const cover = images[0];
   return (
     <Link to={'/listings/' + listing._id} className="card listing">
-      <div className="thumb">
-        {listing.imageUrl
-          ? <img src={listing.imageUrl} alt={listing.title} loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+      <div className="thumb media" style={cover ? { '--img': `url("${cover}")` } : undefined}>
+        {cover
+          ? <img src={cover} alt={listing.title} loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
           : <span>{listing.category}</span>}
+        {images.length > 1 && <span className="photo-count">{images.length} photos</span>}
       </div>
       <div className="card-body">
         <div className="row between">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, idOf, money, toArray } from '../api.js';
+import { api, idOf, imagesOf, money, toArray } from '../api.js';
 import { StatusBadge } from '../components/ListingCard.jsx';
 import { Empty, ErrorMsg, Loading, useToast } from '../components/Feedback.jsx';
 
@@ -26,8 +26,6 @@ export default function MyListings() {
   };
   const respond = (r, status) =>
     act(() => api('/reservations/' + r._id, { method: 'PATCH', body: { status } }), 'Request ' + status + '.');
-  const markSold = (l) =>
-    act(() => api('/listings/' + l._id, { method: 'PUT', body: { status: 'sold' } }), 'Marked as sold.');
   const remove = (l) => {
     if (!window.confirm('Delete “' + l.title + '”?')) return;
     act(() => api('/listings/' + l._id, { method: 'DELETE' }), 'Listing deleted.');
@@ -61,13 +59,17 @@ export default function MyListings() {
           <thead><tr><th>Item</th><th>Price</th><th>Quantity</th><th>Status</th><th></th></tr></thead>
           <tbody>{listings.map((l) => (
             <tr key={l._id}>
-              <td><Link to={'/listings/' + l._id}>{l.title}</Link></td>
+              <td>
+                <Link to={'/listings/' + l._id} className="row nowrap">
+                  {imagesOf(l)[0] && <span className="mini media" style={{ '--img': `url("${imagesOf(l)[0]}")` }}><img src={imagesOf(l)[0]} alt="" /></span>}
+                  {l.title}
+                </Link>
+              </td>
               <td>{money(l.price)}</td>
               <td>{l.quantity ?? 1}</td>
               <td><StatusBadge status={l.status} /></td>
               <td className="row">
                 <Link className="btn ghost small" to={'/listings/' + l._id + '/edit'}>Edit</Link>
-                {l.status !== 'sold' && <button className="btn ghost small" onClick={() => markSold(l)}>Mark sold</button>}
                 <button className="btn danger small" onClick={() => remove(l)}>Delete</button>
               </td>
             </tr>

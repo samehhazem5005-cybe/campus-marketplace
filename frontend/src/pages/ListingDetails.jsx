@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, idOf, money } from '../api.js';
+import { api, idOf, imagesOf, money } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { StatusBadge } from '../components/ListingCard.jsx';
+import ImageGallery from '../components/ImageGallery.jsx';
 import { ErrorMsg, Loading, useToast } from '../components/Feedback.jsx';
 
 export default function ListingDetails() {
@@ -16,9 +17,11 @@ export default function ListingDetails() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = () =>
+  // reload when the listing or the login state changes (the phone number is only sent to logged-in users)
+  useEffect(() => {
+    setLoading(true);
     api('/listings/' + id).then(setListing).catch((e) => setError(e.message)).finally(() => setLoading(false));
-  useEffect(() => { load(); }, [id]);
+  }, [id, user]);
 
   if (loading) return <Loading />;
   if (!listing) return <ErrorMsg message={error || 'Listing not found.'} />;
@@ -50,15 +53,26 @@ export default function ListingDetails() {
 
   return (
     <div className="details">
-      <div className="hero">
-        {listing.imageUrl ? <img src={listing.imageUrl} alt={listing.title} /> : <span>{listing.category}</span>}
-      </div>
+      <ImageGallery images={imagesOf(listing)} alt={listing.title} fallback={listing.category} />
       <section className="panel">
         <div className="row between"><h1>{listing.title}</h1><StatusBadge status={listing.status} /></div>
         <p className="price big">{money(listing.price)}</p>
         <p className="muted">{listing.category} · {listing.condition} · sold by {listing.seller?.name || 'a student'}</p>
         <p><strong>{qty > 0 ? 'Quantity available: ' + qty : 'Out of stock'}</strong></p>
-        <p>{listing.description || 'The seller didn’t add a description.'}</p>
+        <p className="description">{listing.description || 'The seller didn’t add a description.'}</p>
+
+        {/* Seller phone number: shown only to a logged-in buyer, never to guests and never to the seller on their own listing */}
+        {!isOwner && (user ? (
+          listing.phone && (
+            <div className="contact">
+              <span className="contact-label">Seller’s phone</span>
+              <strong className="contact-number">{listing.phone}</strong>
+            </div>
+          )
+        ) : (
+          <p className="contact muted"><Link to="/login" state={{ from: '/listings/' + id }}>Log in</Link> to see the seller’s phone number.</p>
+        ))}
+
         <ErrorMsg message={error} />
 
         {canManage && (
