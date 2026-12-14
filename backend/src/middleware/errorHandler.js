@@ -3,20 +3,16 @@ exports.notFound = (req, res) => {
 };
 
 exports.errorHandler = (err, req, res, next) => {
-  // Broken JSON in the request body
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Invalid JSON in request body' });
   }
-  // Mongoose validation failed (e.g. title missing, password too short)
   if (err.name === 'ValidationError') {
     const message = Object.values(err.errors).map((e) => e.message).join(', ');
     return res.status(400).json({ message });
   }
-  // Duplicate email (unique index)
   if (err.code === 11000) {
     return res.status(409).json({ message: 'Email already registered' });
   }
-  // Bad ObjectId in the URL
   if (err.name === 'CastError') {
     return res.status(400).json({ message: `Invalid ${err.path}: ${err.value}` });
   }

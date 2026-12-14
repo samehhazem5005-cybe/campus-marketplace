@@ -1,6 +1,3 @@
-// One-off helper for listings created before "images" existed.
-// Copies the old single imageUrl into the new images array. Safe to run more than once.
-// Usage: node scripts/migrateListings.js
 require('dotenv').config();
 const mongoose = require('mongoose');
 

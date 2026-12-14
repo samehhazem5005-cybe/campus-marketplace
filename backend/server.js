@@ -1,6 +1,5 @@
 require('dotenv').config();
 
-// Fail early with a clear message instead of a confusing crash later
 ['MONGO_URI', 'JWT_SECRET'].forEach((name) => {
   if (!process.env[name]) {
     console.error(`Missing ${name}. Copy .env.example to .env and fill it in.`);

@@ -9,11 +9,11 @@ const { protect } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.use(protect);   // every reservation route requires login
+router.use(protect);
 
 router.post('/', createReservation);
-router.get('/mine', getMyReservations);           // before /:id
-router.get('/incoming', getIncomingReservations); // before /:id
+router.get('/mine', getMyReservations);
+router.get('/incoming', getIncomingReservations);
 router.patch('/:id', updateReservationStatus);
 
 module.exports = router;

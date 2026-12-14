@@ -6,7 +6,6 @@ const crypto = require('crypto');
 const dir = path.join(__dirname, '..', '..', 'uploads');
 fs.mkdirSync(dir, { recursive: true });
 
-// The extension comes from the verified mime type, never from the user's file name
 const EXTENSIONS = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
 
 const storage = multer.diskStorage({

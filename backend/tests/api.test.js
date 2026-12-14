@@ -1,4 +1,3 @@
-// HTTP checks that do not need a database
 const test = require('node:test');
 const assert = require('node:assert');
 process.env.JWT_SECRET = 'test-secret';

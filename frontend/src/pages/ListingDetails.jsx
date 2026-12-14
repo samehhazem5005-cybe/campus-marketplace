@@ -17,7 +17,6 @@ export default function ListingDetails() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // reload when the listing or the login state changes (the phone number is only sent to logged-in users)
   useEffect(() => {
     setLoading(true);
     api('/listings/' + id).then(setListing).catch((e) => setError(e.message)).finally(() => setLoading(false));
@@ -61,7 +60,6 @@ export default function ListingDetails() {
         <p><strong>{qty > 0 ? 'Quantity available: ' + qty : 'Out of stock'}</strong></p>
         <p className="description">{listing.description || 'The seller didn’t add a description.'}</p>
 
-        {/* Seller phone number: shown only to a logged-in buyer, never to guests and never to the seller on their own listing */}
         {!isOwner && (user ? (
           listing.phone && (
             <div className="contact">

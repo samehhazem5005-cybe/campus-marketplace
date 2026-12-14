@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 
-// Shows every photo of a listing in full (nothing is cropped), with arrows and thumbnails.
 export default function ImageGallery({ images, alt, fallback }) {
   const [index, setIndex] = useState(0);
   const [broken, setBroken] = useState({});

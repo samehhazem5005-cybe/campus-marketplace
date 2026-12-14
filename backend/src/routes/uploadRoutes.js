@@ -4,7 +4,6 @@ const { protect } = require('../middleware/auth');
 
 const router = express.Router();
 
-// POST /api/upload   multipart form, field name "images", up to 5 files
 router.post('/', protect, (req, res) => {
   upload.array('images', 5)(req, res, (err) => {
     if (err) {

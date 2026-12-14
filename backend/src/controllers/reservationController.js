@@ -2,7 +2,6 @@ const Reservation = require('../models/Reservation');
 const Listing = require('../models/Listing');
 const asyncHandler = require('../utils/asyncHandler');
 
-// POST /api/reservations   body: { listing, message }
 exports.createReservation = asyncHandler(async (req, res) => {
   const listingId = req.body.listing || req.body.listingId;
   const { message } = req.body;
@@ -28,14 +27,12 @@ exports.createReservation = asyncHandler(async (req, res) => {
     return res.status(409).json({ message: 'You already have a pending request for this listing' });
   }
 
-  // buyer always comes from the token
   const reservation = await Reservation.create({
     listing: listingId, buyer: req.user._id, message,
   });
   res.status(201).json(reservation);
 });
 
-// GET /api/reservations/mine
 exports.getMyReservations = asyncHandler(async (req, res) => {
   const reservations = await Reservation.find({ buyer: req.user._id })
     .populate('listing', 'title price status images imageUrl')
@@ -43,7 +40,6 @@ exports.getMyReservations = asyncHandler(async (req, res) => {
   res.json(reservations);
 });
 
-// GET /api/reservations/incoming
 exports.getIncomingReservations = asyncHandler(async (req, res) => {
   const myListings = await Listing.find({ seller: req.user._id }).select('_id');
   const ids = myListings.map((l) => l._id);
@@ -55,7 +51,6 @@ exports.getIncomingReservations = asyncHandler(async (req, res) => {
   res.json(reservations);
 });
 
-// PATCH /api/reservations/:id   body: { status: 'accepted' | 'rejected' | 'cancelled' }
 exports.updateReservationStatus = asyncHandler(async (req, res) => {
   const { status } = req.body;
   if (!['accepted', 'rejected', 'cancelled'].includes(status)) {
@@ -70,18 +65,15 @@ exports.updateReservationStatus = asyncHandler(async (req, res) => {
   }
 
   if (status === 'cancelled') {
-    // only the buyer can cancel
     if (!reservation.buyer.equals(req.user._id)) {
       return res.status(403).json({ message: 'Only the buyer can cancel' });
     }
   } else {
-    // only the seller can accept or reject
     if (!reservation.listing.seller.equals(req.user._id)) {
       return res.status(403).json({ message: 'Only the seller can do this' });
     }
 
     if (status === 'accepted') {
-      // Atomically take one unit, only if the listing is still in stock
       const updated = await Listing.findOneAndUpdate(
         { _id: reservation.listing._id, status: 'available', quantity: { $gt: 0 } },
         { $inc: { quantity: -1 } },
@@ -90,7 +82,6 @@ exports.updateReservationStatus = asyncHandler(async (req, res) => {
       if (!updated) {
         return res.status(400).json({ message: 'Out of stock' });
       }
-      // last unit taken -> mark the listing as reserved
       if (updated.quantity === 0) {
         updated.status = 'reserved';
         await updated.save();

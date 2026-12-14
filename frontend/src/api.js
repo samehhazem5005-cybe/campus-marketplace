@@ -22,7 +22,6 @@ export async function api(path, { method = 'GET', body } = {}) {
 
 export const MAX_IMAGES = 5;
 
-// Uploads up to 5 image files in one request and returns their URLs: { imageUrls: [...] }
 export async function uploadImages(files) {
   const token = localStorage.getItem('token');
   const body = new FormData();
@@ -46,19 +45,12 @@ export const toArray = (d) =>
 export const idOf = (x) => (x && typeof x === 'object' ? x._id || x.id : x);
 export const money = (n) => `${Number(n).toLocaleString('en-EG')} EGP`;
 
-// ----- helpers for photos and phone numbers -----
-
-// If the API is on another host, /uploads/... links must point at that host
 const ORIGIN = /^https?:\/\//.test(BASE) ? new URL(BASE).origin : '';
 export const assetUrl = (u) => (u && u.startsWith('/uploads/') ? ORIGIN + u : u);
 
-// All photos of a listing (works for old listings that only have imageUrl)
 export const imagesOf = (l) =>
   (l?.images?.length ? l.images : l?.imageUrl ? [l.imageUrl] : []).map(assetUrl);
 
-// Same rule as the backend: Egyptian mobile or +<country code> number
 export const PHONE_PATTERN = '^(\\+?20|0)?1[0125][0-9]{8}$|^\\+[0-9]{8,15}$';
 export const cleanPhone = (v) => String(v || '').replace(/[\s\-().]/g, '').replace(/^00/, '+');
 export const isValidPhone = (v) => new RegExp(PHONE_PATTERN).test(cleanPhone(v));
-
-

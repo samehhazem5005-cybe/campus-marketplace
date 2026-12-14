@@ -8,7 +8,6 @@ const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIZE = 5 * 1024 * 1024;
 const empty = { title: '', description: '', price: '', quantity: 1, category: 'books', condition: 'good', phone: '' };
 
-// Each photo in the form is either an already-uploaded one { url } or a new file { file, url: preview }
 let nextKey = 0;
 const makeKey = () => 'img' + nextKey++;
 
@@ -22,7 +21,7 @@ export default function ListingForm() {
   const [loading, setLoading] = useState(!!id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const previews = useRef([]);   // object URLs to free when the page closes
+  const previews = useRef([]);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   useEffect(() => () => previews.current.forEach((u) => URL.revokeObjectURL(u)), []);
@@ -35,7 +34,6 @@ export default function ListingForm() {
           ...empty, title: l.title, description: l.description || '', price: l.price,
           quantity: l.quantity ?? 1, category: l.category, condition: l.condition, phone: l.phone || '',
         });
-        // keep the stored links (not the display URLs) so saving doesn't change them
         const stored = l.images?.length ? l.images : l.imageUrl ? [l.imageUrl] : [];
         setPhotos(stored.map((url) => ({ key: makeKey(), url, shown: assetUrl(url) })));
       })
@@ -45,7 +43,7 @@ export default function ListingForm() {
 
   const addFiles = (e) => {
     const chosen = [...e.target.files];
-    setInputKey((k) => k + 1);   // clears the file input so the same file can be picked again
+    setInputKey((k) => k + 1);
     if (chosen.length === 0) return;
 
     const room = MAX_IMAGES - photos.length;
@@ -77,7 +75,6 @@ export default function ListingForm() {
 
     setBusy(true);
     try {
-      // upload the new files (one request), then build the final ordered list of links
       const newOnes = photos.filter((p) => p.file);
       let uploaded = [];
       if (newOnes.length) uploaded = (await uploadImages(newOnes.map((p) => p.file))).imageUrls;
@@ -96,7 +93,7 @@ export default function ListingForm() {
         images,
       };
       const saved = await api(id ? '/listings/' + id : '/listings', { method: id ? 'PUT' : 'POST', body });
-      localStorage.setItem('lastPhone', body.phone);   // pre-fills the next listing
+      localStorage.setItem('lastPhone', body.phone);
       notify(id ? 'Listing updated.' : 'Listing posted.');
       const newId = id || saved?._id || saved?.listing?._id;
       navigate(newId ? '/listings/' + newId : '/my-listings');

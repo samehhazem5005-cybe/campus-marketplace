@@ -16,7 +16,6 @@ const userSchema = new mongoose.Schema({
     required: [true, 'Password is required'],
     minlength: [8, 'Password must be at least 8 characters'],
     validate: {
-      // only checked while a plain-text password is being set (not on the stored hash)
       validator: function (v) { return !this.isModified('password') || (/[A-Za-z]/.test(v) && /\d/.test(v)); },
       message: 'Password must contain at least one letter and one number',
     },
@@ -25,7 +24,6 @@ const userSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
-// Runs automatically before saving: turns the password into a hash
 userSchema.pre('save', async function () {
   if (!this.isModified('password')) return;
   this.password = await bcrypt.hash(this.password, 10);

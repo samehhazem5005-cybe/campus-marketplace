@@ -1,4 +1,3 @@
-// Runs without a database: npm test
 const test = require('node:test');
 const assert = require('node:assert');
 const mongoose = require('mongoose');

@@ -11,9 +11,9 @@ const { protect, optionalAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.get('/', getListings);                 // public: browse, search, filter, sort
-router.get('/mine', protect, getMyListings);  // must be before /:id
-router.get('/:id', optionalAuth, getListing); // public, but the phone number is only sent to logged-in users
+router.get('/', getListings);
+router.get('/mine', protect, getMyListings);
+router.get('/:id', optionalAuth, getListing);
 router.post('/', protect, createListing);
 router.put('/:id', protect, updateListing);
 router.delete('/:id', protect, deleteListing);

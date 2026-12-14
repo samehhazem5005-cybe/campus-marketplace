@@ -11,7 +11,7 @@ exports.protect = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.id).select('-password');
     if (!user) return res.status(401).json({ message: 'User no longer exists' });
-    req.user = user;   // controllers can now use req.user
+    req.user = user;
     next();
   } catch (err) {
     return res.status(401).json({ message: 'Invalid or expired token' });
@@ -25,7 +25,6 @@ exports.adminOnly = (req, res, next) => {
   next();
 };
 
-// Like protect, but never rejects: sets req.user when a valid token is sent, otherwise carries on as a guest
 exports.optionalAuth = async (req, res, next) => {
   const header = req.headers.authorization;
   if (header && header.startsWith('Bearer ')) {
@@ -33,7 +32,7 @@ exports.optionalAuth = async (req, res, next) => {
       const decoded = jwt.verify(header.split(' ')[1], process.env.JWT_SECRET);
       const user = await User.findById(decoded.id).select('-password');
       if (user) req.user = user;
-    } catch (err) { /* invalid token: treat as guest */ }
+    } catch (err) {}
   }
   next();
 };

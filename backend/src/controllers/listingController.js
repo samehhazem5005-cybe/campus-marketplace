@@ -5,13 +5,11 @@ const { deleteLocalImages } = require('../utils/files');
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Turns whatever the client sent into a clean array of unique image links
 const cleanImages = (value) => {
   if (!Array.isArray(value)) return null;
   return [...new Set(value.filter((u) => typeof u === 'string').map((u) => u.trim()).filter(Boolean))];
 };
 
-// GET /api/listings?search=&category=&condition=&status=&minPrice=&maxPrice=&sort=
 exports.getListings = asyncHandler(async (req, res) => {
   const { search, q, category, condition, status, minPrice, maxPrice, sort } = req.query;
   const filter = {};
@@ -19,7 +17,7 @@ exports.getListings = asyncHandler(async (req, res) => {
   const keyword = search || q;
   if (keyword) {
     const rx = { $regex: escapeRegex(String(keyword)), $options: 'i' };
-    filter.$or = [{ title: rx }, { description: rx }];   // match the title or the description
+    filter.$or = [{ title: rx }, { description: rx }];
   }
   if (category) filter.category = category;
   if (condition) filter.condition = condition;
@@ -35,13 +33,12 @@ exports.getListings = asyncHandler(async (req, res) => {
   if (sort === 'price_desc') sortOption = { price: -1 };
 
   const listings = await Listing.find(filter)
-    .select('-phone')                      // the phone number is never part of the public list
+    .select('-phone')
     .sort(sortOption)
     .populate('seller', 'name');
   res.json(listings);
 });
 
-// GET /api/listings/mine
 exports.getMyListings = asyncHandler(async (req, res) => {
   const listings = await Listing.find({ seller: req.user._id })
     .sort({ createdAt: -1 })
@@ -49,7 +46,6 @@ exports.getMyListings = asyncHandler(async (req, res) => {
   res.json(listings);
 });
 
-// GET /api/listings/:id   (the phone number is only included when the caller is logged in)
 exports.getListing = asyncHandler(async (req, res) => {
   const listing = await Listing.findById(req.params.id)
     .select(req.user ? '' : '-phone')
@@ -58,19 +54,17 @@ exports.getListing = asyncHandler(async (req, res) => {
   res.json(listing);
 });
 
-// POST /api/listings
 exports.createListing = asyncHandler(async (req, res) => {
   const { title, description, price, quantity, category, condition, phone, imageUrl } = req.body;
   const images = cleanImages(req.body.images) ?? (imageUrl ? [imageUrl] : []);
 
   const listing = await Listing.create({
     title, description, price, quantity, category, condition, phone, images,
-    seller: req.user._id,   // seller always comes from the token
+    seller: req.user._id,
   });
   res.status(201).json(listing);
 });
 
-// PUT /api/listings/:id   (full form or partial, e.g. { status: 'sold' })
 exports.updateListing = asyncHandler(async (req, res) => {
   const listing = await Listing.findById(req.params.id);
   if (!listing) return res.status(404).json({ message: 'Listing not found' });
@@ -85,7 +79,6 @@ exports.updateListing = asyncHandler(async (req, res) => {
     if (req.body[field] !== undefined) listing[field] = req.body[field];
   });
 
-  // Photos: remember which ones were removed so their files can be deleted after a successful save
   const oldImages = [...(listing.images || [])];
   const newImages = cleanImages(req.body.images);
   if (newImages) {
@@ -95,7 +88,6 @@ exports.updateListing = asyncHandler(async (req, res) => {
     listing.images = newImages;
   }
 
-  // Keep status in sync when the seller changes the quantity (and did not set a status)
   if (req.body.quantity !== undefined && req.body.status === undefined) {
     if (listing.quantity === 0 && listing.status === 'available') listing.status = 'reserved';
     else if (listing.quantity > 0 && listing.status === 'reserved') listing.status = 'available';
@@ -106,7 +98,6 @@ exports.updateListing = asyncHandler(async (req, res) => {
   res.json(listing);
 });
 
-// DELETE /api/listings/:id
 exports.deleteListing = asyncHandler(async (req, res) => {
   const listing = await Listing.findById(req.params.id);
   if (!listing) return res.status(404).json({ message: 'Listing not found' });
@@ -121,6 +112,6 @@ exports.deleteListing = asyncHandler(async (req, res) => {
 
   await Reservation.deleteMany({ listing: listing._id });
   await listing.deleteOne();
-  deleteLocalImages(images);   // free the disk space used by this listing's photos
+  deleteLocalImages(images);
   res.json({ message: 'Listing deleted' });
 });

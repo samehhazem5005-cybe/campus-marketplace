@@ -16,7 +16,7 @@ phone number, buyers search, filter and reserve, and the seller accepts or rejec
 
 | Layer | Technology |
 |---|---|
-| Database | MongoDB (Atlas) with Mongoose |
+| Database | MongoDB with Mongoose (local installation or MongoDB Atlas) |
 | Backend | Node.js + Express REST API, JWT, bcrypt, multer (uploads), helmet, express-rate-limit |
 | Frontend | React 18 (functional components and hooks) built with Vite, React Router |
 
@@ -32,7 +32,7 @@ docs/       Database design
 - Protected routes return **401** without a valid token, admin-only routes return **403** for students.
 - Create, view, edit and delete listings: title, description, price, quantity, category, condition, **seller phone number** and **up to 5 photos** (the first one is the cover; photos can be reordered and removed).
 - Photos are always shown in full (never cropped): gallery with arrows, thumbnails and keyboard navigation.
-- The seller's phone number is its own field. It is only sent by the API to logged-in users, and buyers get Call and WhatsApp buttons.
+- The seller's phone number is its own field. The API only sends it to logged-in users, and only buyers see it on the listing page.
 - Search by keyword (title and description), filter by category, condition, price range and availability, sort by newest or price.
 - Reserve a listing with an optional message. The seller accepts or rejects, the buyer can cancel while pending, accepting takes one unit from the stock and the listing becomes reserved when the last unit is taken.
 - Pages: Browse, Listing Details, Login, Register, Sell/Edit listing, My Listings, My Reservations, Admin (users list and listing moderation).
@@ -40,12 +40,15 @@ docs/       Database design
 
 ## Run it
 
-You need Node 18 or newer (Node 20 LTS recommended) and a MongoDB Atlas database (or a local MongoDB).
+You need:
+
+- **Node.js 22 or newer** (check with `node -v`). Some dependencies, such as helmet, do not support older versions.
+- **MongoDB**, either installed on your computer or a free MongoDB Atlas database.
 
 ```bash
 # 1. backend
 cd backend
-cp .env.example .env        # fill in MONGO_URI and JWT_SECRET
+cp .env.example .env        # then open .env and fill in MONGO_URI and JWT_SECRET
 npm install
 npm run dev                 # http://localhost:5000  (health check: /api/health)
 
@@ -56,18 +59,38 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
+### The `.env` file (backend)
+
+The real `.env` is never uploaded to GitHub, so create it inside the `backend` folder.
+
+Local MongoDB (make sure the MongoDB service is running):
+
+```
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/campus-marketplace
+JWT_SECRET=any-long-random-text
+JWT_EXPIRES_IN=7d
+```
+
+MongoDB Atlas: use the same file, but paste your own connection string (Atlas, Connect, Drivers) as `MONGO_URI`.
+
 Never commit `.env`. Do commit `package-lock.json`.
 
 Uploaded photos are saved in `backend/uploads/` and served at `/uploads/...`.
 
 ### Making an admin
 
-Registration always creates a student. Register normally, then run:
+Registration always creates a student, so an admin is made in two steps:
+
+1. Register a normal account on the website (for example `admin@guc.edu.eg`).
+2. Turn that account into an admin from the `backend` folder (MongoDB must be running):
 
 ```bash
 cd backend
-node scripts/makeAdmin.js student@example.com
+node scripts/makeAdmin.js admin@guc.edu.eg
 ```
+
+It prints `admin@guc.edu.eg is now admin`. Then **log out and log in again** with that account, because the role is saved when you log in. An **Admin** link appears in the top menu and opens the page with the users list and listing moderation.
 
 ### Upgrading old data
 
@@ -119,10 +142,16 @@ Spaces and dashes are removed before saving.
 
 See [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md): three collections (`users`, `listings`, `reservations`) linked with ObjectId references.
 
+## Notes and limitations
+
+- A listing becomes `reserved` automatically when its last unit is accepted. The `sold` status exists in the database and API, but the website has no button for it.
+- Photos are stored on the computer that runs the backend (`backend/uploads/`), so run the backend and frontend on the same computer when demonstrating.
+- Registration accepts any valid email address; it is not restricted to GUC emails.
+
 ## Submission checklist (NETW708)
 
 - [x] Frontend and backend source code with all folders
 - [x] README with features, setup and team members (this file)
 - [x] MongoDB database design (`docs/DATABASE_DESIGN.md`)
-- [ ] Short presentation slides (idea, architecture, database design, implementation)
+- [x] Short presentation slides (idea, architecture, database design, implementation)
 - Everyone must be able to explain their own part at the evaluation.
